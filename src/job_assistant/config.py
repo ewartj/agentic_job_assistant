@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     model: str | None = None  # None: the provider's default
     checker: Provider | None = None  # None: the same as provider
     checker_model: str | None = None
+    # Thinking, Ollama only. Drafting is fine without it and much faster; checking
+    # isn't (qwen4 missed an inflated "I led" claim 2 runs in 3 without it, none with it).
+    no_think: bool = False
+    checker_no_think: bool = False
     num_ctx: int = DEFAULT_NUM_CTX
 
     port: int = 8000  # job-web; it always listens on 127.0.0.1 only

@@ -18,13 +18,18 @@ from job_assistant.config import DEFAULT_NUM_CTX
 MAX_TOKENS_NO_THINK = 4096
 MAX_TOKENS_THINKING = 16000
 
+DEFAULT_OLLAMA_MODEL = "qwen4:35b-a3b"
+
 
 def make_model(provider: str, model: str | None, num_ctx: int = DEFAULT_NUM_CTX,
                think: bool | None = None) -> BaseChatModel:
     """The same settings as agent.py's providers, so only the framework differs.
 
     think=False turns off a thinking model's reasoning (Ollama only); None leaves
-    the model's default, which for qwen3.5 is to think.
+    the model's default, which for qwen is to think.
+
+    The Ollama default is qwen4:35b-a3b, the strongest local model in the Dec 2026
+    comparison (docs/evals.md), as matcher and as checker (docs/letters-and-cvs.md).
     """
     if provider == "claude":
         from langchain_anthropic import ChatAnthropic
@@ -38,7 +43,7 @@ def make_model(provider: str, model: str | None, num_ctx: int = DEFAULT_NUM_CTX,
 
     # num_ctx matters as much here as in agent.py: Ollama silently drops the oldest
     # messages (the system prompt and posting) when the context overflows.
-    return ChatOllama(model=model or "qwen3.5:9b", base_url=os.environ.get("OLLAMA_HOST"), num_ctx=num_ctx,
+    return ChatOllama(model=model or DEFAULT_OLLAMA_MODEL, base_url=os.environ.get("OLLAMA_HOST"), num_ctx=num_ctx,
                       reasoning=think,
                       num_predict=MAX_TOKENS_NO_THINK if think is False else MAX_TOKENS_THINKING)
 
