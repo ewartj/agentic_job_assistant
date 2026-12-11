@@ -49,8 +49,20 @@ The loop is only as good as its checker, and recall and precision can't see a fa
 |---|---|---|
 | Claude Haiku (4 runs, 32 claims) | 14–15/15 | 0/17 in every run |
 | qwen3.5:9b, thinking off (32 claims) | 15/15 | 3/17 |
+| qwen4:35b-a3b, thinking off (3 runs) | 13, 14, 14/15 | 1, 0, 0/17 |
+| qwen4:35b-a3b, thinking on (3 runs) | 15/15 in every run | 0 in every run* |
 
-Claude's one miss, in 3 of 4 runs, is the merged-projects claim below. qwen catches everything but flags true claims: motivation, a sentence that leaves out a detail, and the employer's own facts. That's why Claude checks.
+\* Two runs each lost one true claim to a dropped connection (see below), so those two are out of 16.
+
+Claude's one miss, in 3 of 4 runs, is the merged-projects claim below. qwen3.5:9b catches everything but flags true claims: motivation, a sentence that leaves out a detail, and the employer's own facts. That's why Claude checks by default.
+
+qwen4:35b-a3b (Dec 2026) is the first local checker that matches Claude:
+
+- **Thinking is what makes it work.** With thinking off it missed "I led the development of a kidney failure prediction model" (the entry says you joined the project) in 2 runs of 3. With thinking on it caught that and the merged-projects claim in every run.
+- **It's slower:** about 4½ minutes for the 32 claims with thinking on, against seconds for Claude.
+- **Ollama sometimes drops the connection mid-answer** (`httpx.ReadError`, the server stays up): one claim in two of the three thinking runs. `job-verify-eval` counts such a claim as unchecked and prints why, rather than losing the run. In the drafting loop the check step is retried (up to 3 attempts).
+
+For a fully local run, check with qwen4 and thinking on: `--provider ollama --model qwen4:35b-a3b` (`--no-think` would turn it off for the checker too).
 
 The claims include points from a real qwen plan that qwen's own checker flagged, checked by hand: two of its flags were correct, two were false alarms.
 

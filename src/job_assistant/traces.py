@@ -8,6 +8,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any
 
+from job_assistant.config import get_settings
+
 CV_ID = re.compile(r"\bcv-\d{3}\b")
 
 
@@ -32,6 +34,12 @@ class Trace:
     stop: str = ""  # "done" | "turn_cap" | "empty_answer" | the provider's stop reason (e.g. "refusal")
     cited_ids: list[str] = field(default_factory=list)
     started_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+    # How cv-server searched (JOB_SEARCH, passed to it by server_env), so job-score keeps
+    # runs with different searches apart. Traces from before this field were all keyword.
+    search: str = field(default_factory=lambda: get_settings().search)
+    # Which experiment this run belongs to (e.g. "baseline", "match-v1"), set by job-eval
+    # or job-pipeline --label, so job-score keeps runs of different prompts apart.
+    label: str = ""
 
     @property
     def retrieved_ids(self) -> list[str]:

@@ -26,11 +26,17 @@ It's built with the `mcp` 2.x Python SDK. In 2.x, `FastMCP` was renamed `MCPServ
 
 Postings are resources rather than tools because the user chooses the posting, not the model. They're read from disk on every request, so a newly saved posting appears without restarting the server. Posting names are validated before they become file paths, so a request like `postings://posting/../../.env` is rejected.
 
-**Search** is keyword-based. It weights each match by how rare the term is across the CV (IDF), so "parquet" counts for more than "code". On top of that:
+**Search** (`src/cv_server/search.py`) is keyword-based by default, and can also search by meaning (below). The keyword search weights each match by how rare the term is across the CV (IDF), so "parquet" counts for more than "code". On top of that:
 - Tag matches score double compared with matches in the text.
 - Adjacent query words found together as a phrase, such as "code review", score a bonus.
 - Short terms like "R" or "CI" must match a whole word; longer terms match the start of a word, so "test" finds "testing".
 - Tags help the search but are never sent to the model.
+
+**Searching by meaning.** Keyword search can't find evidence worded differently from the requirement: "stakeholder management" doesn't find "agreed the roadmap with clinicians and finance". With `JOB_SEARCH` set, the server can search by meaning instead:
+- `embedding`: each entry (its text and tags) and the query become vectors from a small local model (`all-MiniLM-L6-v2` by default, `JOB_EMBEDDING_MODEL`), and the closest entries win. Entries are embedded once, on the first search. An entry less similar than 0.2 isn't returned, which is what lets a search find nothing.
+- `hybrid`: the keyword and embedding rankings merged by reciprocal rank fusion. Only ranks count, so keyword scores and similarities needn't be put on the same scale.
+
+Both need `uv sync --extra embeddings` (sentence-transformers and PyTorch, about 1 GB, CPU only). The model runs on this machine: the CV is never sent anywhere. `cv-search-eval` compares the three on the answer keys ([Evals](evals.md#search-eval-cv-search-eval)).
 
 ## The tracker server: `src/tracker_server/`
 

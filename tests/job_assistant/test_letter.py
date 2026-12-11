@@ -313,6 +313,24 @@ async def test_verify_eval_counts_catches_and_false_alarms():
     assert [m["sentence"] for m in s["mistakes"]] == ["I built R Shiny dashboards for clinicians."]
 
 
+async def test_a_failed_check_is_unchecked_not_the_end_of_the_run(monkeypatch):
+    from job_assistant.evals import checker_eval
+
+    async def flaky(checker, sentence, texts):
+        if "dashboards" in sentence:
+            raise ConnectionError("dropped")
+        return True, "", None
+
+    monkeypatch.setattr(checker_eval, "verify", flaky)
+    claims = checker_eval.load_claims(Path(__file__).parents[1] / "fixtures" / "evals" / "claims.yaml")
+    async with Client(cv_mcp) as cv:
+        results = await checker_eval.run_eval(FakeModel([]), cv, claims)
+
+    assert len(results) == len(claims)
+    assert checker_eval.score(results)["unchecked"] == 1
+    assert [r["problem"] for r in results if r["verdict"] is None] == ["Could not check: ConnectionError: dropped"]
+
+
 def test_verify_eval_rejects_a_claim_without_a_label(tmp_path):
     from job_assistant.evals.checker_eval import load_claims
 

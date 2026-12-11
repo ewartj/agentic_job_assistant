@@ -10,6 +10,14 @@ from langchain_core.language_models import BaseChatModel
 
 from job_assistant.config import DEFAULT_NUM_CTX
 
+# The most an Ollama model may write in one answer. Without a cap, a local model now and
+# then never stops (qwen3.8:27b ran one judgement for 7+ minutes, when they take 100-250
+# tokens), and with one request at a time that stalls the whole run. Capped, the answer
+# is cut off, fails to parse, and only that step reports an error. Reasoning counts
+# towards it, so a thinking model gets the same room as Claude's max_tokens.
+MAX_TOKENS_NO_THINK = 4096
+MAX_TOKENS_THINKING = 16000
+
 
 def make_model(provider: str, model: str | None, num_ctx: int = DEFAULT_NUM_CTX,
                think: bool | None = None) -> BaseChatModel:
@@ -31,7 +39,8 @@ def make_model(provider: str, model: str | None, num_ctx: int = DEFAULT_NUM_CTX,
     # num_ctx matters as much here as in agent.py: Ollama silently drops the oldest
     # messages (the system prompt and posting) when the context overflows.
     return ChatOllama(model=model or "qwen3.5:9b", base_url=os.environ.get("OLLAMA_HOST"), num_ctx=num_ctx,
-                      reasoning=think)
+                      reasoning=think,
+                      num_predict=MAX_TOKENS_NO_THINK if think is False else MAX_TOKENS_THINKING)
 
 
 def model_name(model: BaseChatModel) -> str:

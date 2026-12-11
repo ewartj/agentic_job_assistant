@@ -80,8 +80,8 @@ Done:
 - [x] Review agents before every push (security, backend, frontend, tests & docs), on a Claude plan or a local model
 - [x] Saved jobs and tracker pages: each job's latest outcome, archiving, applications with their history, status changes and drafts
 - [x] Tidy-ups: an idempotent tracker save, and typed graph state
+- [x] Embedding search alongside keywords (`JOB_SEARCH=hybrid`): with qwen, cited evidence rose from 70% to 80%
 
 Then:
-- [ ] Embedding search alongside keywords, to catch evidence phrased differently from the query
 - [ ] Deploy to AWS: a job queue and workers, a hosted checkpointer, S3 for files, MCP servers over HTTP, authentication, and tracing
 - [ ] Evals at scale: 30–50 postings rated by hand, with the hallucination rate per claim and cost per run

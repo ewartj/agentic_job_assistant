@@ -27,7 +27,10 @@ async def amain(args: argparse.Namespace) -> None:
     print(f"  unsupported claims caught: {s['caught']}/{s['false_claims']}")
     print(f"  supported claims wrongly flagged: {s['false_alarms']}/{s['true_claims']}")
     if s["unchecked"]:
-        print(f"  unchecked (reply didn't parse): {s['unchecked']}")
+        print(f"  unchecked (no usable reply): {s['unchecked']}")
+        for r in results:
+            if r["verdict"] is None:
+                print(f"    \"{r['sentence'][:70]}\": {r['problem'][:150]}")
     for r in s["mistakes"]:
         kind = "MISSED " if not r["supported"] else "FALSE ALARM"
         print(f"\n{kind} \"{r['sentence']}\" {r['cv_ids']}")

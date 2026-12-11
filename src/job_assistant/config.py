@@ -36,6 +36,11 @@ class Settings(BaseSettings):
 
     port: int = 8000  # job-web; it always listens on 127.0.0.1 only
 
+    # How cv-server finds evidence (cv_server/search.py). embedding and hybrid need
+    # `uv sync --extra embeddings`; compare them with cv-search-eval first.
+    search: Literal["keyword", "embedding", "hybrid"] = "keyword"
+    embedding_model: str = "all-MiniLM-L6-v2"
+
     # --- Inputs ---
     @property
     def cv_file(self) -> Path:
@@ -100,7 +105,8 @@ class Settings(BaseSettings):
 
     def server_env(self) -> dict[str, str]:
         """What the MCP servers need to find the data, passed to their processes."""
-        return {"CV_SERVER_DATA_DIR": str(self.data_dir), "TRACKER_DB": str(self.tracker_db)}
+        return {"CV_SERVER_DATA_DIR": str(self.data_dir), "TRACKER_DB": str(self.tracker_db),
+                "CV_SERVER_SEARCH": self.search, "CV_SERVER_EMBEDDING_MODEL": self.embedding_model}
 
 
 @cache
