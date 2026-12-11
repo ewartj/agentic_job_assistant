@@ -9,9 +9,11 @@ Installing, adding your own data, the commands, and how the project is tested.
 You'll need [uv](https://docs.astral.sh/uv/) and Python 3.13 or later, and [Node.js](https://nodejs.org/) 24 or later for the review screen.
 
 ```bash
-uv sync
+uv sync                 # or, for searching the CV by meaning: uv sync --extra embeddings
 cp .env.example .env    # add ANTHROPIC_API_KEY, and OLLAMA_HOST if Ollama runs on another machine
 ```
+
+Once installed, keep `--extra embeddings` on every `uv sync`: a plain `uv sync` removes what the lock file doesn't ask for, PyTorch included. (`uv run` leaves it alone.)
 
 ### Settings
 
@@ -24,6 +26,8 @@ Every path and default lives in one place, `src/job_assistant/config.py`. Each c
 | `JOB_CHECKER`, `JOB_CHECKER_MODEL` | the same as the provider | The checking model, e.g. `JOB_PROVIDER=ollama JOB_CHECKER=claude` |
 | `JOB_NUM_CTX` | `32768` | Ollama's context window |
 | `JOB_PORT` | `8000` | `job-web`'s port. It always listens on `127.0.0.1` |
+| `JOB_SEARCH` | `keyword` | How `cv-server` finds evidence: `keyword`, `embedding` or `hybrid` (the last two need `uv sync --extra embeddings`) |
+| `JOB_EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | The sentence-transformers model for `embedding` and `hybrid` search, downloaded once |
 
 The MCP servers run as separate processes and don't inherit the environment, so the agent passes them the data paths explicitly. Before that, setting a data folder silently didn't reach them: they read the default `data/` regardless.
 
@@ -103,6 +107,13 @@ tail -f data/logs/job-web.log   # follow it (PowerShell: Get-Content data/logs/j
 # Score runs against the answer key
 uv run job-score example --runs
 uv run job-score example --since 2026-10-16T16:00   # only runs since a change
+
+# Run the pipeline over every answer-keyed posting (2 rounds by default), then one table
+uv run job-eval --label baseline --provider ollama --no-think
+uv run job-eval --compare baseline match-v1   # saved runs only, side by side
+
+# How well each kind of CV search finds the answer keys' evidence (no model calls)
+uv run cv-search-eval --modes keyword embedding hybrid
 
 # See which CV entries each run cited
 uv run python scripts/show_cited.py example --last 2 --text

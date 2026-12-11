@@ -27,7 +27,13 @@ def test_every_path_follows_the_data_dir(tmp_path):
     paths = [s.cv_file, s.template, s.employers, s.postings_dir, s.claims_file, s.drafts_dir, s.traces_dir,
              s.letter_traces_dir, s.cv_traces_dir, s.runs_db, s.tracker_db]
     assert all(p.is_relative_to(tmp_path) for p in paths)
-    assert s.server_env() == {"CV_SERVER_DATA_DIR": str(tmp_path), "TRACKER_DB": str(tmp_path / "tracker.db")}
+    env = s.server_env()
+    assert (env["CV_SERVER_DATA_DIR"], env["TRACKER_DB"]) == (str(tmp_path), str(tmp_path / "tracker.db"))
+
+
+def test_the_cv_servers_search_is_passed_on(tmp_path):
+    env = Settings(data_dir=tmp_path, search="hybrid", embedding_model="some-model").server_env()
+    assert (env["CV_SERVER_SEARCH"], env["CV_SERVER_EMBEDDING_MODEL"]) == ("hybrid", "some-model")
 
 
 def test_settings_come_from_job_environment_variables(monkeypatch, tmp_path, fresh_settings):

@@ -4,18 +4,14 @@ Note: mcp 2.x renamed FastMCP -> MCPServer. Most tutorials (and the
 Phase 2 plan) still say `from mcp.server.fastmcp import FastMCP`.
 """
 import json
-import math
 import os
-import re
-from functools import cache
-from itertools import pairwise
 from pathlib import Path
-from statistics import mean
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ResourceNotFoundError
 
+from cv_server.search import DEFAULT_MODEL, Search
 from job_postings import list_postings, posting_path, split_front_matter
 
 # data/ is gitignored (personal data); tests point this at tests/fixtures instead.
@@ -31,48 +27,10 @@ def _load(name: str) -> list[dict[str, Any]]:
 CV = _load("cv.json")
 LETTERS = _load("letters.json")
 
-STOPWORDS = {"a", "an", "and", "the", "of", "in", "on", "for", "to", "with", "or", "experience", "using"}
-
-
-def _terms(query: str) -> list[str]:
-    words = re.findall(r"[a-z0-9][a-z0-9+#.\-]*", query.lower())
-    return [w for w in words if w not in STOPWORDS]
-
-
-def _pattern(words: list[str]) -> str:
-    """Regex for one term, or a phrase of adjacent terms. Short final words (e.g. "r", "ci")
-    must match a whole word; longer ones match a word prefix so "test" finds "testing"."""
-    body = r"\s+".join(re.escape(w) for w in words)
-    return rf"\b{body}\b" if len(words[-1]) <= 2 else rf"\b{body}"
-
-
-def _fields(entry: dict[str, Any]) -> tuple[str, str]:
-    return " | ".join(entry.get("tags", [])).lower(), entry["text"].lower()
-
-
-@cache
-def idf(term: str) -> float:
-    """Inverse document frequency (the BM25 form): rare terms like "parquet" weigh more
-    than common ones like "code". Always positive, even for a term in every entry."""
-    pattern = _pattern([term])
-    df = sum(any(re.search(pattern, f) for f in _fields(entry)) for entry in CV)
-    return math.log(1 + (len(CV) - df + 0.5) / (df + 0.5))
-
-
-def _score(entry: dict[str, Any], terms: list[str]) -> float:
-    """Tag hits count double, text hits once, each weighted by idf. Adjacent query terms
-    found together as a phrase (e.g. "code review") score again, as a bonus."""
-    tags, text = _fields(entry)
-    score = 0.0
-    phrases = [[t] for t in terms] + [[a, b] for a, b in pairwise(terms)]
-    for words in phrases:
-        pattern = _pattern(words)
-        weight = mean(idf(w) for w in words)
-        if re.search(pattern, tags):
-            score += 2 * weight
-        elif re.search(pattern, text):
-            score += weight
-    return score
+# keyword (the default), embedding or hybrid: see search.py. job_assistant sets these from
+# JOB_SEARCH and JOB_EMBEDDING_MODEL (config.server_env).
+SEARCH = Search(CV, os.environ.get("CV_SERVER_SEARCH", "keyword"),
+                model=os.environ.get("CV_SERVER_EMBEDDING_MODEL", DEFAULT_MODEL))
 
 
 def _public(entry: dict[str, Any]) -> dict[str, Any]:
@@ -118,10 +76,7 @@ def get_cv_evidence(query: str, limit: int = 10) -> list[dict[str, Any]]:
             "mentoring juniors", "OMOP".
         limit: Maximum number of entries to return (default 10).
     """
-    terms = _terms(query)
-    scored = [(_score(entry, terms), entry) for entry in CV]
-    ranked = sorted((pair for pair in scored if pair[0] > 0), key=lambda pair: -pair[0])
-    return [_public(entry) for _, entry in ranked[:limit]]
+    return [_public(entry) for _, entry in SEARCH.rank(query)[:limit]]
 
 
 @mcp.tool()

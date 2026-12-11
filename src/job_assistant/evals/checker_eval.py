@@ -59,7 +59,12 @@ async def run_eval(model: Any, session: ClientSession, claims: list[dict[str, An
             resource = await session.read_resource(f"cv://entry/{cv_id}")
             texts[cv_id] = json.loads(resource.contents[0].text)["text"]
         async with limit:
-            verdict, problem, _ = await verify(checker, claim["sentence"], texts)
+            try:
+                verdict, problem, _ = await verify(checker, claim["sentence"], texts)
+            except Exception as e:  # e.g. Ollama dropping the connection mid-answer
+                # One failed call counts as unchecked, rather than discarding the run:
+                # with thinking on, a run is ~15 minutes of local model time.
+                verdict, problem = None, f"Could not check: {type(e).__name__}: {e}"
         return {**claim, "verdict": verdict, "problem": problem}
 
     return await asyncio.gather(*(one(c) for c in claims))

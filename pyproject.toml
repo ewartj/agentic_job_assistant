@@ -21,12 +21,19 @@ dependencies = [
     "uvicorn>=0.54.0",
 ]
 
+[project.optional-dependencies]
+# Embedding and hybrid search in cv-server (cv_server/search.py): a local model, run on the
+# CPU. Pulls in PyTorch, so it's optional:  uv sync --extra embeddings
+embeddings = ["sentence-transformers>=5.1.0"]
+
 [project.scripts]
 cv-server = "cv_server:main"
+cv-search-eval = "cv_server.search_eval:main"
 tracker-server = "tracker_server:main"
 tracker-import = "tracker_server.importer:main"
 job-agent = "job_assistant.experiments.agent:main"
 job-score = "job_assistant.cli.score:main"
+job-eval = "job_assistant.cli.eval_batch:main"
 job-graph = "job_assistant.experiments.graph_agent:main"
 job-pipeline = "job_assistant.cli.pipeline:main"
 job-letter = "job_assistant.cli.letter:main"

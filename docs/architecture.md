@@ -80,7 +80,8 @@ job posting ──► job-agent ──(MCP over stdio)──► cv-server ──
 ## Layout
 
 ```
-src/cv_server/                  MCP server: tools, resources, search
+src/cv_server/                  MCP server: tools, resources; search.py (keyword, embedding, hybrid), search_eval.py
+                                (cv-search-eval)
 src/tracker_server/             MCP server for applications and drafts: store.py (SQLite rules), server.py (tools),
                                 importer.py (tracker-import)
 src/job_postings/               the posting file format, shared by cv_server and job_assistant

@@ -1,7 +1,12 @@
 """Unit tests for the keyword search rules behind get_cv_evidence."""
 import pytest
 
-from cv_server.server import _score, _terms, idf
+from cv_server.search import KeywordIndex
+from cv_server.search import terms as _terms
+from cv_server.server import CV
+
+KEYWORD = KeywordIndex(CV)  # idf from the fixture CV, as the server's own search has
+_score, idf = KEYWORD.score, KEYWORD.idf
 
 
 def entry(text: str, tags: list[str] | None = None) -> dict:

@@ -40,7 +40,7 @@ class Requirement:
 @dataclass
 class RunScore:
     started_at: str
-    config: str  # provider/model [mode]
+    config: str  # provider/model [mode, search] label - search only in tools mode, label if set
     stop: str
     retrieval_recall: float | None  # None in full-context mode (nothing is retrieved)
     citation_recall: float
@@ -84,7 +84,9 @@ def score_run(run: dict[str, Any], requirements: list[Requirement]) -> RunScore:
     scorable = [r for r in requirements if r.valid]
     return RunScore(
         started_at=run["started_at"],
-        config=f"{run['provider']}/{run['model']} [{run['mode']}]",
+        config=f"{run['provider']}/{run['model']} [{run['mode']}"
+               + (f", {run.get('search', 'keyword')} search]" if tools_mode else "]")
+               + (f" {run['label']}" if run.get("label") else ""),
         # Traces from before empty_answer existed recorded an empty reply as "done".
         stop="empty_answer" if run["stop"] == "done" and not run.get("final_answer", "x").strip() else run["stop"],
         retrieval_recall=ratio(retrieved, expected) if tools_mode else None,

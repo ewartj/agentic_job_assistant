@@ -1,5 +1,5 @@
 """Tool behaviour against the fixture data in tests/fixtures/."""
-from cv_server.server import get_cv_evidence, get_past_letters, idf, list_past_applications
+from cv_server.server import SEARCH, get_cv_evidence, get_past_letters, list_past_applications
 
 
 def ids(results: list[dict]) -> list[str]:
@@ -24,7 +24,7 @@ def test_rare_terms_outweigh_common_ones():
 
 
 def test_idf_is_positive_even_for_common_terms():
-    assert 0 < idf("python") < idf("parquet")
+    assert 0 < SEARCH.keyword.idf("python") < SEARCH.keyword.idf("parquet")
 
 
 def test_limit_is_respected():

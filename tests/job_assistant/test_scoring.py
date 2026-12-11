@@ -131,3 +131,20 @@ def test_since_accepts_a_date_prefix():
 
 def test_since_none_keeps_everything():
     assert since(RUNS, None) == RUNS
+
+
+def test_runs_with_different_searches_are_kept_apart():
+    assert score_run({**run([], []), "search": "hybrid"}, REQUIREMENTS).config == "p/m [tools, hybrid search]"
+    assert score_run(run([], []), REQUIREMENTS).config == "p/m [tools, keyword search]"  # older traces
+    assert score_run(run([], [], mode="full-context"), REQUIREMENTS).config == "p/m [full-context]"  # no search
+
+
+def test_a_trace_records_the_search_it_ran_with(monkeypatch):
+    from job_assistant.config import get_settings
+    from job_assistant.traces import Trace
+    monkeypatch.setenv("JOB_SEARCH", "hybrid")
+    get_settings.cache_clear()
+    try:
+        assert Trace(task="t", provider="p", model="m", mode="tools").search == "hybrid"
+    finally:
+        get_settings.cache_clear()
