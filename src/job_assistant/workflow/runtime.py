@@ -31,7 +31,8 @@ class ModelChoice:
     checker: str | None = None  # None: the same as provider
     checker_model: str | None = None
     num_ctx: int = DEFAULT_NUM_CTX
-    no_think: bool = False
+    no_think: bool = False  # the drafting model's thinking off (Ollama only)
+    checker_no_think: bool = False  # the checker's, separately
 
     @staticmethod
     def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -43,14 +44,25 @@ class ModelChoice:
         parser.add_argument("--checker-model", default=settings.checker_model,
                             help="override the checker provider's default model")
         parser.add_argument("--num-ctx", type=int, default=settings.num_ctx, help="Ollama context window in tokens")
-        parser.add_argument("--no-think", action="store_true", help="turn off the Ollama model's thinking")
+        parser.add_argument("--no-think", action="store_true", default=settings.no_think,
+                            help="turn off the drafting model's thinking (Ollama only)")
+        parser.add_argument("--checker-no-think", action="store_true", default=settings.checker_no_think,
+                            help="turn off the checker's thinking too (Ollama only; it checks better with it)")
 
     @classmethod
     def from_args(cls, parser: argparse.ArgumentParser, args: argparse.Namespace) -> "ModelChoice":
-        choice = cls(args.provider, args.model, args.checker, args.checker_model, args.num_ctx, args.no_think)
-        if choice.no_think and "ollama" not in (choice.provider, choice.checker):
-            parser.error("--no-think only applies when --provider or --checker is ollama")
+        choice = cls(args.provider, args.model, args.checker, args.checker_model, args.num_ctx, args.no_think,
+                     args.checker_no_think)
+        if choice.no_think and choice.provider != "ollama":
+            parser.error("--no-think only applies to --provider ollama")
+        if choice.checker_no_think and (choice.checker or choice.provider) != "ollama":
+            parser.error("--checker-no-think only applies when the checker is ollama")
         return choice
+
+    @property
+    def label(self) -> str:
+        """How runs record the drafting setup, e.g. ollama-nothink."""
+        return self.provider + ("-nothink" if self.no_think else "")
 
     @property
     def concurrency(self) -> int | None:
@@ -59,13 +71,15 @@ class ModelChoice:
 
     def models(self) -> tuple[BaseChatModel, BaseChatModel | None]:
         """(drafting model, checker model or None to check with the drafting one)."""
-        def make(provider: str, name: str | None) -> BaseChatModel:
-            think = False if self.no_think and provider == "ollama" else None
-            return make_model(provider, name, self.num_ctx, think=think)
+        def think(provider: str, off: bool) -> bool | None:
+            return False if off and provider == "ollama" else None
 
         checker = self.checker or self.provider
-        separate = (checker, self.checker_model) != (self.provider, None)
-        return make(self.provider, self.model), make(checker, self.checker_model) if separate else None
+        draft_think, check_think = think(self.provider, self.no_think), think(checker, self.checker_no_think)
+        model = make_model(self.provider, self.model, self.num_ctx, think=draft_think)
+        if (checker, self.checker_model, check_think) == (self.provider, None, draft_think):
+            return model, None
+        return model, make_model(checker, self.checker_model, self.num_ctx, think=check_think)
 
 
 @asynccontextmanager

@@ -22,8 +22,9 @@ Every path and default lives in one place, `src/job_assistant/config.py`. Each c
 | Setting | Default | What it sets |
 |---|---|---|
 | `JOB_DATA_DIR` | `data/` | Where all personal data lives. Every other path (CV, template, postings, drafts, traces, the runs and tracker databases) is under it |
-| `JOB_PROVIDER`, `JOB_MODEL` | `claude`, the provider's default | The drafting model |
+| `JOB_PROVIDER`, `JOB_MODEL` | `claude`, the provider's default (`claude-haiku-5-5`, or `qwen4:35b-a3b` for Ollama) | The drafting model |
 | `JOB_CHECKER`, `JOB_CHECKER_MODEL` | the same as the provider | The checking model, e.g. `JOB_PROVIDER=ollama JOB_CHECKER=claude` |
+| `JOB_NO_THINK`, `JOB_CHECKER_NO_THINK` | `false` | Turn off thinking for the drafting model or the checker (Ollama only), like `--no-think` and `--checker-no-think`. Fully local, `JOB_PROVIDER=ollama JOB_NO_THINK=true` drafts fast and checks with thinking, which catches more |
 | `JOB_NUM_CTX` | `32768` | Ollama's context window |
 | `JOB_PORT` | `8000` | `job-web`'s port. It always listens on `127.0.0.1` |
 | `JOB_SEARCH` | `keyword` | How `cv-server` finds evidence: `keyword`, `embedding` or `hybrid` (the last two need `uv sync --extra embeddings`) |
@@ -90,6 +91,7 @@ uv run job-pipeline data/evals/postings/example.md --provider ollama --no-think 
 # Plan a cover letter paragraph by paragraph, checking every cited point against its CV entries
 uv run job-letter data/evals/postings/example.md
 uv run job-letter data/evals/postings/example.md --provider ollama --no-think --checker claude   # plan locally, check with Claude
+uv run job-letter data/evals/postings/example.md --provider ollama --no-think   # all local: qwen4 plans fast, checks thinking
 uv run job-verify-eval   # score the checker on the labelled claims
 
 # Tailor your CV (data/cv_template.docx) to a posting, checking every bullet

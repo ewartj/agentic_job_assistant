@@ -56,6 +56,38 @@ def test_command_line_defaults_come_from_settings_and_flags_override_them(monkey
     assert flagged.provider == "claude"
 
 
+def choose(*flags: str) -> ModelChoice:
+    parser = argparse.ArgumentParser()
+    ModelChoice.add_arguments(parser)
+    return ModelChoice.from_args(parser, parser.parse_args(list(flags)))
+
+
+def test_no_think_turns_off_only_the_drafting_models_thinking(fresh_settings):
+    model, checker = choose("--provider", "ollama", "--no-think").models()
+    assert model.reasoning is False
+    assert checker is not None and checker.reasoning is None  # checks better thinking
+    assert (model.model, checker.model) == ("qwen4:35b-a3b", "qwen4:35b-a3b")
+
+
+def test_one_model_drafts_and_checks_when_their_settings_match(fresh_settings):
+    assert choose("--provider", "ollama").models()[1] is None
+    assert choose("--provider", "ollama", "--no-think", "--checker-no-think").models()[1] is None
+
+
+def test_thinking_can_be_set_in_the_environment(monkeypatch, fresh_settings):
+    monkeypatch.setenv("JOB_PROVIDER", "ollama")
+    monkeypatch.setenv("JOB_NO_THINK", "true")
+    choice = choose()
+    assert (choice.no_think, choice.checker_no_think, choice.label) == (True, False, "ollama-nothink")
+
+
+@pytest.mark.parametrize("flags", [["--provider", "claude", "--no-think"],
+                                   ["--provider", "ollama", "--checker", "claude", "--checker-no-think"]])
+def test_thinking_flags_only_apply_to_ollama(flags, fresh_settings):
+    with pytest.raises(SystemExit):
+        choose(*flags)
+
+
 @pytest.mark.anyio
 async def test_a_server_process_is_told_where_the_data_is(monkeypatch, fresh_settings):
     # The MCP server is a separate process that doesn't inherit our environment; it used to

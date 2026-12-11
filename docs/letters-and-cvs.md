@@ -62,7 +62,9 @@ qwen4:35b-a3b (Dec 2026) is the first local checker that matches Claude:
 - **It's slower:** about 4½ minutes for the 32 claims with thinking on, against seconds for Claude.
 - **Ollama sometimes drops the connection mid-answer** (`httpx.ReadError`, the server stays up): one claim in two of the three thinking runs. `job-verify-eval` counts such a claim as unchecked and prints why, rather than losing the run. In the drafting loop the check step is retried (up to 3 attempts).
 
-For a fully local run, check with qwen4 and thinking on: `--provider ollama --model qwen4:35b-a3b` (`--no-think` would turn it off for the checker too).
+For a fully local run, `--provider ollama --no-think`: qwen4 (the Ollama default) drafts with thinking off and checks with it on. `--no-think` only applies to the drafting model; `--checker-no-think` turns the checker's off too, which is faster but misses more.
+
+A real run like that on a posting not used for tuning (a government software engineer role) took 30 minutes, with thinking on for both: 16 requirements, 19 points, 4 unsupported in the first draft (all genuine: "production" where the entry says "within the trust", backstory the cited entry doesn't hold, "frontier models day to day" for LLMs used outside work, and an uncited claim), and verified on the second, with nothing dropped.
 
 The claims include points from a real qwen plan that qwen's own checker flagged, checked by hand: two of its flags were correct, two were false alarms.
 
